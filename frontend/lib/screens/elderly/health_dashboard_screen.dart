@@ -91,7 +91,7 @@ class _HealthDashboardScreenState extends State<HealthDashboardScreen> {
                               ),
                             ),
                           ),
-                          const SizedBox(width: 14),
+                          const SizedBox(width: 14), 
                           const Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -110,6 +110,7 @@ class _HealthDashboardScreenState extends State<HealthDashboardScreen> {
                                     color: Colors.white,
                                     fontSize: 22,
                                     fontWeight: FontWeight.w800,
+                                    
                                     letterSpacing: -0.3,
                                   ),
                                 ),
