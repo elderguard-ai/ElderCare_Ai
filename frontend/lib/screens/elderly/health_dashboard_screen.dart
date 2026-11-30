@@ -17,7 +17,7 @@ import '../emergency/emergency_alerts_log_screen.dart';
 class HealthDashboardScreen extends StatefulWidget {
   const HealthDashboardScreen({super.key});
 
-  @override
+  @override 
   State<HealthDashboardScreen> createState() => _HealthDashboardScreenState();
 }
 
