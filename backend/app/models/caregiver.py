@@ -5,7 +5,7 @@ from sqlalchemy import Column, DateTime, Enum, ForeignKey, JSON, String, UniqueC
 from sqlalchemy.orm import relationship
 
 from ..db.base import Base
-
+//
 DEFAULT_LINK_PERMISSIONS = {"can_view_vitals": True, "can_manage_meds": True, "receive_alerts": True}
 
 
