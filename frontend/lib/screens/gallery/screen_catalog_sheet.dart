@@ -86,7 +86,7 @@ class ScreenCatalogSheet extends StatelessWidget {
       {
         "flow": "Flow D: Emergency & Fall System (5 Screens)",
         "screens": [
-          {"name": "19. Fall Detected Countdown (15s)", "widget": const FallDetectedCountdownScreen()},
+          {"name": "19. Fall Detected Countdown (${FallDetectedCountdownScreen.countdownSeconds}s)", "widget": const FallDetectedCountdownScreen()},
           {"name": "20. Fall Detected Event Details (2.8G)", "widget": const FallEventDetailsScreen()},
           {"name": "21. Emergency SOS Confirmation (Hold)", "widget": const EmergencySosConfirmScreen()},
           {"name": "22. Emergency Alert Sent (Broadcast)", "widget": const EmergencyAlertSentScreen()},

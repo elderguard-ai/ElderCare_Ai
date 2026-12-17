@@ -9,6 +9,8 @@ import 'fall_event_details_screen.dart';
 
 class FallDetectedCountdownScreen extends StatefulWidget {
   /// Set when the wearable reported the fall (incident already recorded by the backend).
+  /// Keep this in sync with the API's FALL_CONFIRM_SECONDS default.
+  static const countdownSeconds = 25;
   final String? incidentId;
 
   const FallDetectedCountdownScreen({super.key, this.incidentId});
@@ -22,7 +24,7 @@ class FallDetectedCountdownScreen extends StatefulWidget {
 
 class _FallDetectedCountdownScreenState extends State<FallDetectedCountdownScreen>
     with SingleTickerProviderStateMixin {
-  int _secondsRemaining = 25;
+  int _secondsRemaining = FallDetectedCountdownScreen.countdownSeconds;
   Timer? _countdownTimer;
   late AnimationController _pulseController;
 
@@ -107,7 +109,7 @@ class _FallDetectedCountdownScreenState extends State<FallDetectedCountdownScree
 
   @override
   Widget build(BuildContext context) {
-    final progress = _secondsRemaining / 25.0;
+    final progress = _secondsRemaining / FallDetectedCountdownScreen.countdownSeconds;
 
     return Scaffold(
       backgroundColor: const Color(0xFFFFF5F5),
