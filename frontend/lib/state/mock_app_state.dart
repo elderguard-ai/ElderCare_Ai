@@ -108,6 +108,7 @@ class MockAppState extends ChangeNotifier {
         notifyListeners();
         return;
       }
+      if (!isBackendConnected) _resetSchedule();
       isBackendConnected = true;
       notifyListeners();
 
@@ -139,6 +140,7 @@ class MockAppState extends ChangeNotifier {
     await ApiConfig.saveServer(url);
     isBackendConnected = false;
     _clearHospitalLink();
+    _resetSchedule(demo: !AuthSession.isSignedIn);
     notifyListeners();
     await initBackendSync();
     return isServerReachable;
@@ -170,12 +172,15 @@ class MockAppState extends ChangeNotifier {
 
   Future<void> _startSession(Map<String, dynamic> tokenResponse) async {
     _clearHospitalLink();
+    _resetSchedule();
+    _caregiverElderlyId = null;
     await AuthSession.save(tokenResponse);
     currentRole = AuthSession.isCaregiver ? AppUserRole.caregiver : AppUserRole.elderly;
     await initBackendSync();
   }
 
   Future<void> signOut() async {
+    _resetSchedule(demo: true);
     await AuthSession.clear();
     _apiService.useToken(null);
     await _ble.disconnect();
@@ -255,6 +260,7 @@ class MockAppState extends ChangeNotifier {
 
   Future<void> syncDataFromBackend() async {
     try {
+      final version = ++_scheduleVersion;
       // 1. Sync vitals
       final vitalsMap = await _apiService.getLatestVitals(elderlyId: _caregiverElderlyId);
       if (vitalsMap != null) {
@@ -265,7 +271,8 @@ class MockAppState extends ChangeNotifier {
 
       // 2. Sync medications
       final liveMeds = await _apiService.getMedications(elderlyId: _caregiverElderlyId);
-      if (liveMeds != null && liveMeds.isNotEmpty) {
+      // An empty schedule clears prior doses. Null means the request failed.
+      if (version == _scheduleVersion && liveMeds != null) {
         medications = liveMeds;
       }
 
@@ -468,7 +475,15 @@ class MockAppState extends ChangeNotifier {
   );
 
   // Medications
-  List<MedicationItem> medications = [
+  int _scheduleVersion = 0;
+  List<MedicationItem> medications = AuthSession.isSignedIn ? [] : _sampleSchedule();
+
+  void _resetSchedule({bool demo = false}) {
+    _scheduleVersion++;
+    medications = demo ? _sampleSchedule() : [];
+  }
+
+  static List<MedicationItem> _sampleSchedule() => [
     MedicationItem(
       id: "MED-1",
       name: "Metformin 500mg",
