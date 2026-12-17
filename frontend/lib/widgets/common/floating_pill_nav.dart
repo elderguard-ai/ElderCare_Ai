@@ -60,10 +60,17 @@ class FloatingPillNavBar extends StatelessWidget {
               children: List.generate(items.length, (index) {
                 final item = items[index];
                 final isSelected = currentIndex == index;
-                return GestureDetector(
+                return Semantics(
+                  button: true,
+                  selected: isSelected,
+                  label: item.label,
+                  excludeSemantics: true,
                   onTap: () => onTap(index),
-                  behavior: HitTestBehavior.opaque,
+                  child: InkWell(
+                  borderRadius: BorderRadius.circular(30),
+                  onTap: () => onTap(index),
                   child: AnimatedContainer(
+                    constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
                     duration: const Duration(milliseconds: 220),
                     curve: Curves.easeOutCubic,
                     padding: EdgeInsets.symmetric(
@@ -97,7 +104,7 @@ class FloatingPillNavBar extends StatelessWidget {
                       ],
                     ),
                   ),
-                );
+                ));
               }),
             ),
           ),
