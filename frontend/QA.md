@@ -1,11 +1,12 @@
 # Flutter UI review guide
 
-Use these 27 checks to review the integrated app. The expected results are acceptance criteria. The five [source findings](#findings-to-reproduce) are starting points for testing. No runtime results have been recorded.
+Use these 27 checks to review the integrated app. The [regression checks](#regression-checks) connect the five original review findings to their current behavior. Record manual results independently of automated test results.
 
 ## Test setup
 
-- Use an integrated checkout of `develop` with the Flutter entry point, app state and services. The UI branch alone lacks these dependencies. From `frontend/`, run `flutter pub get`, then `flutter run` with a test device.
-- For checks that require simulated scans, fake time or service responses, use a test harness or mark them blocked. This guide does not include a harness.
+- From `frontend/`, run `flutter pub get`, `flutter analyze` and `flutter test`. Use `flutter run` with a test device for the manual review.
+- On a small screen, increase the system text size and enable TalkBack or VoiceOver. Confirm that navigation announces the selected destination and registration announces each step once. Check that disabled buttons cannot activate.
+- For checks that require simulated scans, fake time or service responses, use a test harness or mark them blocked. The [widget tests](test/) isolate individual controls. They do not simulate the physical wearable.
 - Use fictional profiles, an isolated backend and test data. Replace SMS, push and contact actions with test doubles before exercising emergency flows. Skip any alert test if delivery cannot be isolated.
 - For each check, record the commit, device, test account role, observed result and status (pass, fail, blocked or not run). Use anonymized screenshots and omit credentials, QR tokens and phone numbers.
 
@@ -34,9 +35,9 @@ Use these 27 checks to review the integrated app. The expected results are accep
 | H5 | Load pulse 74, oxygen 98 and temperature 36.6 in a test fixture. | The cards show the right values in BPM, % and °C, with a working route to trends. |
 | H6 | Switch among the three trend metrics, then open full history. | Chart labels and units follow the selected metric. The history route opens. |
 | H7 | Select Heart Rate, SpO₂, Alerts and All Logs in turn. | Each category limits the rows shown. All Logs restores the full set. See F3. |
-| H8 | Supply doses on different dates. Change tabs and toggle one visible dose. | The tab changes the list and the toggle passes the correct medication ID. See F5. |
-| H9 | Compare fixtures with three of four doses taken and two of four taken, all other doses missed. | The summary changes from 75% to 50% and the missed count increases from one to two. |
-| H10 | Delay the hospital URL response for a fictional profile. Inspect the QR before and after the response, then request a refresh. | No raw patient details or linking code are exposed. The ready QR encodes the expected URL. Refresh feedback matches the response. See F4. |
+| H8 | Load one taken and one untaken dose for today. Change filters and confirm a dose. Repeat with a failed request. | The selected ID is sent once. A successful change moves the dose between filters. Failure preserves the old status and offers feedback. See F5. |
+| H9 | Compare two and three confirmed doses out of four. Open the sample report. | Today's count changes from 2 of 4 to 3 of 4. The separate adherence preview is labeled as demo data. |
+| H10 | Delay the hospital URL response, then request a refresh. Simulate failure and retry. | Only a returned hospital URL is encoded. The old QR disappears while waiting and stays hidden on error. See F4. |
 
 ## Emergency and caregiver screens
 
@@ -51,17 +52,15 @@ Use these 27 checks to review the integrated app. The expected results are accep
 | C3 | From a linked test profile, open medicines and trends separately. | Both screens retain the same patient context. |
 | C4 | Toggle fall, vital and medication notifications one at a time. | Each switch changes independently without affecting the other two. |
 
-## Findings to reproduce
+## Regression checks
 
-These observations refer to the source at `77b06c4`. Recheck them against the build under test before reporting a failure.
-
-| ID | Evidence | How to verify a fix |
+| ID | Original issue | Check on this branch |
 |---|---|---|
-| F1 | The [catalog](lib/screens/gallery/screen_catalog_sheet.dart#L89) says 15 seconds. The [fall screen](lib/screens/emergency/fall_detected_countdown_screen.dart#L25) starts at 25 and [scales progress by 25](lib/screens/emergency/fall_detected_countdown_screen.dart#L110). | Compare the catalog label, initial timer and progress with the configured deadline. Repeat E2. |
-| F2 | [Welcome](lib/screens/onboarding/welcome_registration_screen.dart#L319) links to sign-in. The [catalog](lib/screens/gallery/screen_catalog_sheet.dart) has no direct sign-in entry. | Open Sign In from both locations and compare the forms using A2 and A3. |
-| F3 | The [history filter](lib/screens/elderly/health_history_screen.dart#L113-L145) updates the selected chip. The list still uses all entries for its count and row lookup. | Repeat H7 with two categories and a third category with no entries. Expect an empty list for the third. |
-| F4 | The [QR refresh handler](lib/screens/elderly/hospital_qr_code_screen.dart#L166-L177) shows success without requesting a new value. The [initial display](lib/screens/elderly/hospital_qr_code_screen.dart#L117) can fall back to [profile text](lib/screens/elderly/hospital_qr_code_screen.dart#L17-L25). | Repeat H10 with a slow response and then a failed response. Check that success is only shown after a successful refresh. |
-| F5 | The [medicines tabs](lib/screens/elderly/my_medicines_screen.dart#L109-L142) update the active tab, but every tab reads the same list. | Repeat H8 across Today, Upcoming and History. Compare the IDs in each list with the dated test records. |
+| F1 | Gallery and fall countdown durations disagreed. | Compare the [catalog](lib/screens/gallery/screen_catalog_sheet.dart) with the [countdown](lib/screens/emergency/fall_detected_countdown_screen.dart). Both should start from 25 seconds. Repeat E2 with alerts mocked. |
+| F2 | The catalog lacked direct sign-in. | Open Sign In from Welcome and the catalog. Repeat A2 and A3 on both routes. |
+| F3 | Selecting a history category left every row visible. | Repeat H7 with the [history fixtures](test/health_history_test.dart). Confirm a flagged reading appears in both its metric and Alerts. |
+| F4 | Refresh showed success without replacing the link. | Repeat H10 using the [QR panel test](test/hospital_qr_test.dart). The [API test](../backend/tests/integration/test_triage.py) separately checks that the old link stops working. |
+| F5 | Medicine tabs showed the same list. | Repeat H8 with the [daily schedule tests](test/daily_medicines_test.dart). Today includes all returned doses. Taken and Not taken use the API's `is_taken` flag. Not taken can include skipped or missed items. |
 
 ## Record a run
 
