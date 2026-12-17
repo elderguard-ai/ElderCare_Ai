@@ -18,7 +18,19 @@ class _EmergencyAlertsLogScreenState extends State<EmergencyAlertsLogScreen> {
   @override
   Widget build(BuildContext context) {
     final state = MockAppState();
-    final events = state.emergencyEvents;
+    return ListenableBuilder(
+      listenable: state,
+      builder: (context, _) => _buildLog(state.emergencyEvents),
+    );
+  }
+
+  Widget _buildLog(List<EmergencyEvent> allEvents) {
+    final events = allEvents.where((event) => switch (_selectedFilter) {
+      'Critical' => event.severity == EventSeverity.critical,
+      'Warnings' => event.severity == EventSeverity.warning,
+      'Resolved' => event.resolved,
+      _ => true,
+    }).toList();
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -64,7 +76,9 @@ class _EmergencyAlertsLogScreenState extends State<EmergencyAlertsLogScreen> {
 
             // Events List
             Expanded(
-              child: ListView.separated(
+              child: events.isEmpty
+                  ? const Center(child: Text('No matching alerts'))
+                  : ListView.separated(
                 padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
                 itemCount: events.length,
                 separatorBuilder: (_, _) => const SizedBox(height: 12),
