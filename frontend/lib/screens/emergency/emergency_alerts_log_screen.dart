@@ -3,7 +3,6 @@ import '../../core/theme/app_colors.dart';
 import '../../widgets/common/clinical_card.dart';
 import '../../state/mock_app_state.dart';
 import '../../models/emergency_event.dart';
-import 'fall_event_details_screen.dart';
 
 class EmergencyAlertsLogScreen extends StatefulWidget {
   const EmergencyAlertsLogScreen({super.key});
@@ -21,6 +20,33 @@ class _EmergencyAlertsLogScreenState extends State<EmergencyAlertsLogScreen> {
     return ListenableBuilder(
       listenable: state,
       builder: (context, _) => _buildLog(state.emergencyEvents),
+    );
+  }
+
+  void _showEvent(BuildContext context, EmergencyEvent event) {
+    final local = MaterialLocalizations.of(context);
+    final time = event.timestamp.toLocal();
+    showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(event.title),
+        content: SingleChildScrollView(child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(event.description),
+            const SizedBox(height: 12),
+            Text(local.formatMediumDate(time)),
+            Text(local.formatTimeOfDay(TimeOfDay.fromDateTime(time))),
+            Text(event.location),
+            if (event.impactForceG != null) Text('Impact: ${event.impactForceG} g'),
+            Text('Incident ID: ${event.id}'),
+          ],
+        )),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Close')),
+        ],
+      ),
     );
   }
 
@@ -95,16 +121,7 @@ class _EmergencyAlertsLogScreenState extends State<EmergencyAlertsLogScreen> {
                       : (isWarning ? AppColors.warningSoftBg : AppColors.primaryLight);
 
                   return ClinicalCard(
-                    onTap: isCritical
-                        ? () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => const FallEventDetailsScreen(),
-                              ),
-                            );
-                          }
-                        : null,
+                    onTap: () => _showEvent(context, ev),
                     padding: const EdgeInsets.all(18),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -181,21 +198,8 @@ class _EmergencyAlertsLogScreenState extends State<EmergencyAlertsLogScreen> {
                                 ),
                               ],
                             ),
-                            if (isCritical)
-                              const Row(
-                                children: [
-                                  Text(
-                                    "View Telemetry",
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w700,
-                                      color: AppColors.primary,
-                                    ),
-                                  ),
-                                  Icon(Icons.chevron_right_rounded,
-                                      size: 16, color: AppColors.primary),
-                                ],
-                              ),
+                            const Icon(Icons.chevron_right_rounded,
+                                semanticLabel: 'View incident details', color: AppColors.primary),
                           ],
                         ),
                       ],
