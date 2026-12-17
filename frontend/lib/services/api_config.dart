@@ -24,10 +24,11 @@ class ApiConfig {
     return "http://localhost:8000/api/v1";
   }
 
-  /// "host:port" shown to the user.
+  /// Preserve HTTPS and IPv6 brackets when editing the current server.
   static String get serverLabel {
     final uri = Uri.parse(baseUrl);
-    return "${uri.host}:${uri.port}";
+    final host = uri.host.contains(':') ? '[${uri.host}]' : uri.host;
+    return "${uri.scheme}://$host:${uri.port}";
   }
 
   /// Unauthenticated health check, outside the versioned API.
@@ -41,10 +42,25 @@ class ApiConfig {
     var text = input.trim();
     if (text.isEmpty) return null;
     if (!text.contains("://")) text = "http://$text";
+
     final uri = Uri.tryParse(text);
-    if (uri == null || uri.host.isEmpty || (uri.scheme != "http" && uri.scheme != "https")) return null;
-    final port = uri.hasPort ? uri.port : 8000;
-    return "${uri.scheme}://${uri.host}:$port/api/v1";
+    if (uri == null ||
+        !const {'http', 'https'}.contains(uri.scheme) ||
+        uri.host.isEmpty ||
+        uri.authority.contains('@') ||
+        uri.host.contains('%') ||
+        uri.hasQuery ||
+        uri.hasFragment ||
+        !const {'', '/', '/api/v1', '/api/v1/'}.contains(uri.path)) {
+      return null;
+    }
+    // Uri drops explicit default ports (https:443, http:80).
+    final authority = text.split('://').last.split('/').first;
+    if (authority.endsWith(':')) return null;
+    final hasPort = RegExp(r':\d+$').hasMatch(authority);
+    final port = hasPort ? uri.port : 8000;
+    if (port < 1 || port > 65535) return null;
+    return Uri(scheme: uri.scheme, host: uri.host, port: port, path: '/api/v1').toString();
   }
 
   static Future<void> loadSavedServer() async {
