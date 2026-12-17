@@ -85,7 +85,7 @@ class _EmergencyAlertsLogScreenState extends State<EmergencyAlertsLogScreen> {
                 itemBuilder: (context, index) {
                   final ev = events[index];
                   final isCritical = ev.severity == EventSeverity.critical;
-                  final isWarning = ev.severity == EventSeverity.warning;
+                  final isWarning = ev.severity == EventSeverity.warning || ev.severity == EventSeverity.high;
 
                   Color badgeColor = isCritical
                       ? AppColors.emergencyRed
@@ -120,7 +120,7 @@ class _EmergencyAlertsLogScreenState extends State<EmergencyAlertsLogScreen> {
                               child: Text(
                                 isCritical
                                     ? "CRITICAL"
-                                    : (isWarning ? "WARNING" : "TELEMETRY INFO"),
+                                    : (isWarning ? ev.severity.name.toUpperCase() : "TELEMETRY INFO"),
                                 style: TextStyle(
                                   fontSize: 11,
                                   fontWeight: FontWeight.w800,
@@ -129,15 +129,17 @@ class _EmergencyAlertsLogScreenState extends State<EmergencyAlertsLogScreen> {
                               ),
                             ),
                             const Spacer(),
-                            const Icon(Icons.check_circle_outline_rounded,
-                                size: 14, color: AppColors.successGreen),
+                            Icon(
+                              ev.resolved ? Icons.check_circle_outline_rounded : Icons.pending_outlined,
+                              size: 16,
+                              color: ev.resolved ? AppColors.successGreen : AppColors.textBody,
+                            ),
                             const SizedBox(width: 4),
-                            const Text(
-                              "Resolved",
+                            Text(ev.resolved ? 'Resolved' : 'Open',
                               style: TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w700,
-                                color: AppColors.successGreen,
+                                color: ev.resolved ? AppColors.successGreen : AppColors.textBody,
                               ),
                             ),
                           ],
