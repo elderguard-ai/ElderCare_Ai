@@ -13,7 +13,7 @@ class MedicationAdherenceScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text("Medication Adherence"),
+        title: const Text("Adherence (demo)"),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
           onPressed: () => Navigator.pop(context),
@@ -70,7 +70,7 @@ class MedicationAdherenceScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 20),
                     const Text(
-                      "Excellent Adherence!",
+                      "Sample data",
                       style: TextStyle(
                         fontSize: 20,
                         fontWeight: FontWeight.w800,

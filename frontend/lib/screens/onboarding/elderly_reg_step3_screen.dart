@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/utils/phone.dart';
 import 'package:flutter/services.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
@@ -33,7 +34,7 @@ class _ElderlyRegStep3ScreenState extends State<ElderlyRegStep3Screen> {
       context: context,
       builder: (_) => _EmergencyContactDialog(name: _contactName, relation: _contactRelation, phone: _contactPhone),
     );
-    if (contact == null) return;
+    if (!mounted || contact == null) return;
     setState(() {
       _contactName = contact[0];
       _contactRelation = contact[1];
@@ -43,7 +44,7 @@ class _ElderlyRegStep3ScreenState extends State<ElderlyRegStep3Screen> {
 
   Future<void> _complete() async {
     final messenger = ScaffoldMessenger.of(context);
-    if (_contactName.trim().length < 2 || _contactPhone.replaceAll(RegExp(r"\D"), "").length < 7) {
+    if (_contactName.trim().length < 2 || !isValidPhone(_contactPhone)) {
       messenger.showSnackBar(const SnackBar(
         content: Text("Tap the emergency contact card and enter a name and phone number"),
         backgroundColor: AppColors.emergencyRed,

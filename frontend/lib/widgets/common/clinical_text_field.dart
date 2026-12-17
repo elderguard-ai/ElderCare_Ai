@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../core/theme/app_colors.dart';
 
 class ClinicalTextField extends StatefulWidget {
@@ -80,11 +81,7 @@ class _ClinicalTextFieldState extends State<ClinicalTextField> {
                 color: _isFocused ? AppColors.primaryLight : const Color(0xFFF1F5F9),
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: Icon(
-                widget.icon,
-                color: _isFocused ? AppColors.primary : AppColors.textMuted,
-                size: 22,
-              ),
+              child: Icon(widget.icon, color: _isFocused ? AppColors.primary : AppColors.textMuted, size: 22),
             ),
             const SizedBox(width: 14),
           ],
@@ -93,38 +90,45 @@ class _ClinicalTextFieldState extends State<ClinicalTextField> {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
-                  widget.label,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.textMuted,
-                    letterSpacing: 0.3,
+                ExcludeSemantics(
+                  child: Text(
+                    widget.label,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.textMuted,
+                      letterSpacing: 0.3,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 2),
-                TextField(
-                  controller: widget.controller,
-                  focusNode: _focusNode,
-                  keyboardType: widget.keyboardType,
-                  obscureText: widget.obscureText,
-                  maxLines: widget.maxLines,
-                  onChanged: widget.onChanged,
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.textDark,
-                  ),
-                  decoration: InputDecoration(
-                    isDense: true,
-                    contentPadding: const EdgeInsets.symmetric(vertical: 4),
-                    hintText: widget.hintText,
-                    hintStyle: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w400,
-                      color: AppColors.textMuted.withValues(alpha: 0.6),
+                Semantics(
+                  label: widget.label,
+                  child: TextField(
+                    enableSuggestions: !widget.obscureText,
+                    autocorrect: !widget.obscureText,
+                    controller: widget.controller,
+                    focusNode: _focusNode,
+                    keyboardType: widget.keyboardType,
+                    obscureText: widget.obscureText,
+                    maxLines: widget.maxLines,
+                    onChanged: widget.onChanged,
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.textDark,
                     ),
-                    border: InputBorder.none,
+                    decoration: InputDecoration(
+                      isDense: true,
+                      contentPadding: const EdgeInsets.symmetric(vertical: 4),
+                      hintText: widget.hintText,
+                      hintStyle: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w400,
+                        color: AppColors.textMuted.withValues(alpha: 0.6),
+                      ),
+                      border: InputBorder.none,
+                    ),
                   ),
                 ),
               ],

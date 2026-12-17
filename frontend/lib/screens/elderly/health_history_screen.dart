@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../core/theme/app_colors.dart';
 import '../../widgets/common/clinical_card.dart';
 
@@ -18,6 +19,7 @@ class _HealthHistoryScreenState extends State<HealthHistoryScreen> {
     {
       "time": "Today, 10:30 AM",
       "vital": "Heart Rate",
+      'categories': const <String>['Heart Rate'],
       "value": "74 BPM",
       "status": "Normal",
       "statusColor": AppColors.successGreen,
@@ -28,6 +30,7 @@ class _HealthHistoryScreenState extends State<HealthHistoryScreen> {
     {
       "time": "Today, 08:30 AM",
       "vital": "Blood Oxygen (SpO₂)",
+      'categories': const <String>['SpO₂'],
       "value": "98%",
       "status": "Optimal",
       "statusColor": AppColors.successGreen,
@@ -38,6 +41,7 @@ class _HealthHistoryScreenState extends State<HealthHistoryScreen> {
     {
       "time": "Today, 08:00 AM",
       "vital": "Medicine Taken",
+      'categories': const <String>[],
       "value": "Metformin 500mg",
       "status": "Completed",
       "statusColor": AppColors.successGreen,
@@ -48,6 +52,7 @@ class _HealthHistoryScreenState extends State<HealthHistoryScreen> {
     {
       "time": "Yesterday, 07:15 PM",
       "vital": "Skin Temperature",
+      'categories': const <String>[],
       "value": "36.6 °C",
       "status": "Healthy",
       "statusColor": AppColors.successGreen,
@@ -58,6 +63,7 @@ class _HealthHistoryScreenState extends State<HealthHistoryScreen> {
     {
       "time": "Yesterday, 02:40 PM",
       "vital": "Sudden Movement",
+      'categories': const <String>['Alerts'],
       "value": "2.1G Deceleration",
       "status": "Logged",
       "statusColor": Color(0xFF64748B),
@@ -68,6 +74,7 @@ class _HealthHistoryScreenState extends State<HealthHistoryScreen> {
     {
       "time": "24 Oct 2026, 09:12 AM",
       "vital": "Heart Rate Spike",
+      'categories': const <String>['Heart Rate', 'Alerts'],
       "value": "104 BPM",
       "status": "Warning",
       "statusColor": AppColors.warningAmber,
@@ -79,28 +86,20 @@ class _HealthHistoryScreenState extends State<HealthHistoryScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final visible = _historyItems
+        .where(
+          (item) =>
+              _selectedFilter == 'All Logs' || (item['categories'] as List<String>).contains(_selectedFilter),
+        )
+        .toList();
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text("Health History"),
+        title: const Text("Health History (demo)"),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
           onPressed: () => Navigator.pop(context),
         ),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.picture_as_pdf_rounded, color: AppColors.primary),
-            tooltip: "Export PDF",
-            onPressed: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text("Health history PDF exported successfully for Dr. Anura Wijesinghe."),
-                  backgroundColor: AppColors.primary,
-                ),
-              );
-            },
-          ),
-        ],
       ),
       body: SafeArea(
         child: Column(
@@ -125,9 +124,7 @@ class _HealthHistoryScreenState extends State<HealthHistoryScreen> {
                       ),
                       selectedColor: AppColors.primary,
                       backgroundColor: Colors.white,
-                      side: BorderSide(
-                        color: isSelected ? AppColors.primary : AppColors.borderLight,
-                      ),
+                      side: BorderSide(color: isSelected ? AppColors.primary : AppColors.borderLight),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                     ),
                   );
@@ -139,10 +136,10 @@ class _HealthHistoryScreenState extends State<HealthHistoryScreen> {
             Expanded(
               child: ListView.separated(
                 padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-                itemCount: _historyItems.length,
+                itemCount: visible.length,
                 separatorBuilder: (_, _) => const SizedBox(height: 10),
                 itemBuilder: (context, index) {
-                  final item = _historyItems[index];
+                  final item = visible[index];
                   return ClinicalCard(
                     padding: const EdgeInsets.all(16),
                     child: Row(
@@ -155,19 +152,17 @@ class _HealthHistoryScreenState extends State<HealthHistoryScreen> {
                             color: (item["iconColor"] as Color).withValues(alpha: 0.12),
                             borderRadius: BorderRadius.circular(12),
                           ),
-                          child: Icon(
-                            item["icon"] as IconData,
-                            color: item["iconColor"] as Color,
-                            size: 22,
-                          ),
+                          child: Icon(item["icon"] as IconData, color: item["iconColor"] as Color, size: 22),
                         ),
                         const SizedBox(width: 14),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 4,
+                                crossAxisAlignment: WrapCrossAlignment.center,
                                 children: [
                                   Text(
                                     item["vital"] as String,
@@ -206,16 +201,13 @@ class _HealthHistoryScreenState extends State<HealthHistoryScreen> {
                               const SizedBox(height: 4),
                               Text(
                                 item["detail"] as String,
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  color: AppColors.textMuted,
-                                ),
+                                style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
                               ),
                               const SizedBox(height: 6),
-                              Row(
+                              Wrap(
+                                crossAxisAlignment: WrapCrossAlignment.center,
                                 children: [
-                                  const Icon(Icons.access_time_rounded,
-                                      size: 12, color: AppColors.textMuted),
+                                  const Icon(Icons.access_time_rounded, size: 12, color: AppColors.textMuted),
                                   const SizedBox(width: 4),
                                   Text(
                                     item["time"] as String,

@@ -4,6 +4,7 @@ import '../../core/theme/app_colors.dart';
 
 // Import All Screens for Quick Switcher
 import '../onboarding/animated_loading_screen.dart';
+import '../onboarding/sign_in_screen.dart';
 import '../onboarding/welcome_registration_screen.dart';
 import '../onboarding/elderly_reg_step1_screen.dart';
 import '../onboarding/elderly_reg_step2_screen.dart';
@@ -51,10 +52,11 @@ class ScreenCatalogSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final flows = [
       {
-        "flow": "Flow A: Onboarding & Registration (6 Screens)",
+        "flow": "Flow A: Onboarding & Registration (7 Screens)",
         "screens": [
           {"name": "1. Animated Loading / Splash", "widget": const AnimatedLoadingScreen()},
           {"name": "2. Welcome & Role Choice", "widget": const WelcomeRegistrationScreen()},
+          {"name": "2a. Sign In", "widget": const SignInScreen()},
           {"name": "3. Elderly Registration Step 1", "widget": const ElderlyRegStep1Screen()},
           {"name": "4. Elderly Registration Step 2", "widget": ElderlyRegStep2Screen(draft: ElderlyRegistrationDraft())},
           {"name": "5. Elderly Registration Step 3", "widget": ElderlyRegStep3Screen(draft: ElderlyRegistrationDraft())},
@@ -86,7 +88,7 @@ class ScreenCatalogSheet extends StatelessWidget {
       {
         "flow": "Flow D: Emergency & Fall System (5 Screens)",
         "screens": [
-          {"name": "19. Fall Detected Countdown (15s)", "widget": const FallDetectedCountdownScreen()},
+          {"name": "19. Fall Detected Countdown (${FallDetectedCountdownScreen.countdownSeconds}s)", "widget": const FallDetectedCountdownScreen()},
           {"name": "20. Fall Detected Event Details (2.8G)", "widget": const FallEventDetailsScreen()},
           {"name": "21. Emergency SOS Confirmation (Hold)", "widget": const EmergencySosConfirmScreen()},
           {"name": "22. Emergency Alert Sent (Broadcast)", "widget": const EmergencyAlertSentScreen()},

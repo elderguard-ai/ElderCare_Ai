@@ -5,6 +5,7 @@ import '../../widgets/common/clinical_button.dart';
 import '../../widgets/common/clinical_text_field.dart';
 import '../../widgets/common/clinical_card.dart';
 import '../../core/utils/phone.dart';
+import '../../core/utils/email.dart';
 import '../../state/mock_app_state.dart';
 import '../../widgets/common/server_address_dialog.dart';
 import '../caregiver/caregiver_portal_screen.dart';
@@ -42,11 +43,11 @@ class _CaregiverRegistrationScreenState extends State<CaregiverRegistrationScree
     final String? problem;
     if (_nameController.text.trim().length < 2) {
       problem = "Enter your full name";
-    } else if (_phoneController.text.replaceAll(RegExp(r"\D"), "").length < 7) {
+    } else if (!isValidPhone(_phoneController.text)) {
       problem = "Enter a valid phone number";
     } else if (_passwordController.text.length < 6) {
       problem = "Password must be at least 6 characters";
-    } else if (email.isNotEmpty && !email.contains("@")) {
+    } else if (!isOptionalEmailValid(email)) {
       problem = "Enter a valid email address, or leave it empty";
     } else {
       problem = null;

@@ -1,23 +1,62 @@
 import 'package:flutter/material.dart';
+
 import '../../core/theme/app_colors.dart';
 import '../../widgets/common/clinical_card.dart';
 import '../../state/mock_app_state.dart';
+import '../../models/medication.dart';
 import 'medication_adherence_screen.dart';
 
-class MyMedicinesScreen extends StatefulWidget {
+class MyMedicinesScreen extends StatelessWidget {
   const MyMedicinesScreen({super.key});
-
-  @override
-  State<MyMedicinesScreen> createState() => _MyMedicinesScreenState();
-}
-
-class _MyMedicinesScreenState extends State<MyMedicinesScreen> {
-  String _activeTab = "Today";
 
   @override
   Widget build(BuildContext context) {
     final state = MockAppState();
+    return ListenableBuilder(
+      listenable: state,
+      builder: (context, _) => DailyMedicines(doses: state.medications, onToggle: state.toggleMedication),
+    );
+  }
+}
 
+class DailyMedicines extends StatefulWidget {
+  final List<MedicationItem> doses;
+  final Future<bool> Function(String id) onToggle;
+
+  const DailyMedicines({super.key, required this.doses, required this.onToggle});
+
+  @override
+  State<DailyMedicines> createState() => _DailyMedicinesState();
+}
+
+class _DailyMedicinesState extends State<DailyMedicines> {
+  String _activeTab = "Today";
+  final _saving = <String>{};
+
+  Future<void> _toggle(String id) async {
+    if (_saving.contains(id)) return;
+    setState(() {
+      _saving.add(id);
+    });
+    final saved = await widget.onToggle(id);
+    if (!mounted) return;
+    setState(() {
+      _saving.remove(id);
+    });
+    if (!saved) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Dose change was not saved. Please retry.')));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final taken = widget.doses.where((dose) => dose.isTaken).length;
+    final visible = widget.doses.where((dose) {
+      if (_activeTab == 'Taken') return dose.isTaken;
+      if (_activeTab == 'Not taken') return !dose.isTaken;
+      return true;
+    }).toList();
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
@@ -29,12 +68,9 @@ class _MyMedicinesScreenState extends State<MyMedicinesScreen> {
         actions: [
           IconButton(
             icon: const Icon(Icons.insights_rounded, color: AppColors.primary),
-            tooltip: "Adherence Score",
+            tooltip: "Preview sample adherence report",
             onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const MedicationAdherenceScreen()),
-              );
+              Navigator.push(context, MaterialPageRoute(builder: (_) => const MedicationAdherenceScreen()));
             },
           ),
         ],
@@ -42,206 +78,129 @@ class _MyMedicinesScreenState extends State<MyMedicinesScreen> {
       body: SafeArea(
         child: Column(
           children: [
-            // Adherence Score Banner Card
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-              child: ClinicalCard(
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const MedicationAdherenceScreen()),
-                  );
-                },
-                backgroundColor: const Color(0xFFF0FDF4),
-                borderColor: const Color(0xFFBBF7D0),
+              padding: const EdgeInsets.all(12),
+              child: Text(
+                "Today: $taken of ${widget.doses.length} doses marked taken",
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+            ),
+            Wrap(
+              spacing: 8,
+              children: [
+                for (final tab in ['Today', 'Not taken', 'Taken'])
+                  ChoiceChip(
+                    label: Text(tab),
+                    selected: _activeTab == tab,
+                    onSelected: (_) => setState(() => _activeTab = tab),
+                  ),
+              ],
+            ),
+            if (visible.isEmpty)
+              Padding(
                 padding: const EdgeInsets.all(16),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 44,
-                      height: 44,
-                      decoration: const BoxDecoration(
-                        color: Colors.white,
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Center(
-                        child: Text(
-                          "94%",
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w800,
-                            color: AppColors.successGreen,
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 14),
-                    const Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            "7-Day Adherence Streak",
-                            style: TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.textNavy,
-                            ),
-                          ),
-                          Text(
-                            "Excellent work! All critical morning doses taken.",
-                            style: TextStyle(fontSize: 12, color: Color(0xFF166534)),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const Icon(Icons.chevron_right_rounded, color: AppColors.successGreen),
-                  ],
+                child: Text(
+                  widget.doses.isEmpty ? 'No doses to display today.' : 'No doses match this filter.',
                 ),
               ),
-            ),
-
-            // Tab Filter Bar
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-              child: Row(
-                children: ["Today", "Upcoming", "History"].map((tab) {
-                  final isSelected = _activeTab == tab;
-                  return Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 4),
-                      child: ChoiceChip(
-                        label: Center(child: Text(tab)),
-                        selected: isSelected,
-                        onSelected: (_) => setState(() => _activeTab = tab),
-                        selectedColor: AppColors.primary,
-                        backgroundColor: Colors.white,
-                        labelStyle: TextStyle(
-                          fontSize: 13,
-                          fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                          color: isSelected ? Colors.white : AppColors.textDark,
-                        ),
-                        side: BorderSide(
-                          color: isSelected ? AppColors.primary : AppColors.borderLight,
-                        ),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                      ),
-                    ),
-                  );
-                }).toList(),
-              ),
-            ),
 
             // Medications List
             Expanded(
               child: ListView.separated(
                 padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-                itemCount: state.medications.length,
+                itemCount: visible.length,
                 separatorBuilder: (_, _) => const SizedBox(height: 12),
                 itemBuilder: (context, index) {
-                  final med = state.medications[index];
+                  final med = visible[index];
                   return ClinicalCard(
                     padding: const EdgeInsets.all(18),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.center,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Container(
-                          width: 48,
-                          height: 48,
-                          decoration: BoxDecoration(
-                            color: med.isTaken
-                                ? AppColors.successSoftBg
-                                : AppColors.primaryLight,
-                            shape: BoxShape.circle,
-                          ),
-                          child: Icon(
-                            Icons.medication_rounded,
-                            color: med.isTaken ? AppColors.successGreen : AppColors.primary,
-                            size: 24,
-                          ),
-                        ),
-                        const SizedBox(width: 14),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
+                        Row(
+                          children: [
+                            Container(
+                              width: 48,
+                              height: 48,
+                              decoration: BoxDecoration(
+                                color: med.isTaken ? AppColors.successSoftBg : AppColors.primaryLight,
+                                shape: BoxShape.circle,
+                              ),
+                              child: Icon(
+                                Icons.medication_rounded,
+                                color: med.isTaken ? AppColors.successGreen : AppColors.primary,
+                                size: 24,
+                              ),
+                            ),
+                            const SizedBox(width: 14),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
+                                  Wrap(
+                                    children: [
+                                      Text(
+                                        med.schedulePeriod,
+                                        style: const TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w600,
+                                          color: AppColors.textMuted,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 6),
+                                      const Text("•", style: TextStyle(color: AppColors.textMuted)),
+                                      const SizedBox(width: 6),
+                                      Text(
+                                        med.time,
+                                        style: const TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w700,
+                                          color: AppColors.primary,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 2),
                                   Text(
-                                    med.schedulePeriod,
+                                    med.name,
                                     style: const TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w600,
-                                      color: AppColors.textMuted,
+                                      fontSize: 17,
+                                      fontWeight: FontWeight.w800,
+                                      color: AppColors.textNavy,
                                     ),
                                   ),
-                                  const SizedBox(width: 6),
-                                  const Text("•", style: TextStyle(color: AppColors.textMuted)),
-                                  const SizedBox(width: 6),
                                   Text(
-                                    med.time,
-                                    style: const TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w700,
-                                      color: AppColors.primary,
-                                    ),
+                                    "${med.dosage} • ${med.instruction}",
+                                    style: const TextStyle(fontSize: 13, color: AppColors.textMuted),
                                   ),
                                 ],
                               ),
-                              const SizedBox(height: 2),
-                              Text(
-                                med.name,
-                                style: const TextStyle(
-                                  fontSize: 17,
-                                  fontWeight: FontWeight.w800,
-                                  color: AppColors.textNavy,
-                                ),
-                              ),
-                              Text(
-                                "${med.dosage} • ${med.instruction}",
-                                style: const TextStyle(
-                                  fontSize: 13,
-                                  color: AppColors.textMuted,
-                                ),
-                              ),
-                            ],
-                          ),
+                            ),
+                          ],
                         ),
-                        // Action Toggle Button
+                        const SizedBox(height: 10),
                         ElevatedButton(
-                          onPressed: () {
-                            setState(() {
-                              state.toggleMedication(med.id);
-                            });
-                          },
+                          onPressed: _saving.contains(med.id) ? null : () => _toggle(med.id),
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: med.isTaken
-                                ? AppColors.successSoftBg
-                                : AppColors.primary,
-                            foregroundColor: med.isTaken
-                                ? AppColors.successGreen
-                                : Colors.white,
+                            backgroundColor: med.isTaken ? AppColors.successSoftBg : AppColors.primary,
+                            foregroundColor: med.isTaken ? AppColors.successGreen : Colors.white,
                             elevation: 0,
                             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14),
-                            ),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                           ),
                           child: Row(
-                            mainAxisSize: MainAxisSize.min,
+                            mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              Icon(
-                                med.isTaken
-                                    ? Icons.check_circle_rounded
-                                    : Icons.alarm_rounded,
-                                size: 16,
-                              ),
+                              Icon(med.isTaken ? Icons.check_circle_rounded : Icons.alarm_rounded, size: 16),
                               const SizedBox(width: 6),
-                              Text(
-                                med.isTaken ? "Taken" : "Take Now",
-                                style: const TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w700,
+                              Flexible(
+                                child: Text(
+                                  _saving.contains(med.id)
+                                      ? "Saving…"
+                                      : med.isTaken
+                                      ? "Taken"
+                                      : "Mark taken",
+                                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
                                 ),
                               ),
                             ],

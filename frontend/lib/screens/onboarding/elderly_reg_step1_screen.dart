@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import '../../core/utils/phone.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/utils/birth_date.dart';
 import '../../core/theme/app_typography.dart';
 import '../../widgets/common/clinical_button.dart';
 import '../../widgets/common/step_progress_bar.dart';
@@ -16,7 +18,7 @@ class ElderlyRegStep1Screen extends StatefulWidget {
 
 class _ElderlyRegStep1ScreenState extends State<ElderlyRegStep1Screen> {
   final _nameController = TextEditingController(text: "Kamala Perera");
-  final _dobController = TextEditingController(text: "15 / 04 / 1952 (72 yrs)");
+  final _dobController = TextEditingController(text: "15 / 04 / 1952");
   String _selectedGender = "Female";
   String _selectedBlood = "O+";
   final _phoneController = TextEditingController(text: "+94 77 123 4567");
@@ -33,20 +35,9 @@ class _ElderlyRegStep1ScreenState extends State<ElderlyRegStep1Screen> {
     super.dispose();
   }
 
-  // Age from "DD / MM / YYYY"; null when the date can't be read
-  int? _ageFromDob(String text) {
-    final match = RegExp(r"(\d{1,2})\D+(\d{1,2})\D+(\d{4})").firstMatch(text);
-    if (match == null) return null;
-    final day = int.parse(match.group(1)!), month = int.parse(match.group(2)!), year = int.parse(match.group(3)!);
-    final now = DateTime.now();
-    var age = now.year - year;
-    if (now.month < month || (now.month == month && now.day < day)) age--;
-    return age;
-  }
-
   void _next() {
     final messenger = ScaffoldMessenger.of(context);
-    final age = _ageFromDob(_dobController.text);
+    final age = ageFromBirthDate(_dobController.text);
     final String? problem;
     if (_nameController.text.trim().length < 2) {
       problem = "Enter the full name";
@@ -54,7 +45,7 @@ class _ElderlyRegStep1ScreenState extends State<ElderlyRegStep1Screen> {
       problem = "Enter the date of birth as DD / MM / YYYY";
     } else if (age < 40 || age > 120) {
       problem = "ElderGuard accounts are for people aged 40 to 120";
-    } else if (_phoneController.text.replaceAll(RegExp(r"\D"), "").length < 7) {
+    } else if (!isValidPhone(_phoneController.text)) {
       problem = "Enter a valid phone number";
     } else if (_passwordController.text.length < 6) {
       problem = "Password must be at least 6 characters";

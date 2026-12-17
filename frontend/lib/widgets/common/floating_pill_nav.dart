@@ -1,15 +1,14 @@
 import 'dart:ui';
+
 import 'package:flutter/material.dart';
+
 import '../../core/theme/app_colors.dart';
 
 class FloatingPillNavItem {
   final IconData icon;
   final String label;
 
-  const FloatingPillNavItem({
-    required this.icon,
-    required this.label,
-  });
+  const FloatingPillNavItem({required this.icon, required this.label});
 }
 
 class FloatingPillNavBar extends StatelessWidget {
@@ -17,12 +16,7 @@ class FloatingPillNavBar extends StatelessWidget {
   final ValueChanged<int> onTap;
   final List<FloatingPillNavItem> items;
 
-  const FloatingPillNavBar({
-    super.key,
-    required this.currentIndex,
-    required this.onTap,
-    required this.items,
-  });
+  const FloatingPillNavBar({super.key, required this.currentIndex, required this.onTap, required this.items});
 
   @override
   Widget build(BuildContext context) {
@@ -31,10 +25,7 @@ class FloatingPillNavBar extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white.withValues(alpha: 0.92),
         borderRadius: BorderRadius.circular(40),
-        border: Border.all(
-          color: Colors.white.withValues(alpha: 0.6),
-          width: 1.5,
-        ),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.6), width: 1.5),
         boxShadow: [
           BoxShadow(
             color: const Color(0xFF0F172A).withValues(alpha: 0.10),
@@ -60,41 +51,51 @@ class FloatingPillNavBar extends StatelessWidget {
               children: List.generate(items.length, (index) {
                 final item = items[index];
                 final isSelected = currentIndex == index;
-                return GestureDetector(
+                final showLabel =
+                    MediaQuery.textScalerOf(context).scale(14) <= 18 &&
+                    MediaQuery.sizeOf(context).width >= 380;
+                return Semantics(
+                  button: true,
+                  selected: isSelected,
+                  label: item.label,
+                  excludeSemantics: true,
                   onTap: () => onTap(index),
-                  behavior: HitTestBehavior.opaque,
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 220),
-                    curve: Curves.easeOutCubic,
-                    padding: EdgeInsets.symmetric(
-                      horizontal: isSelected ? 18 : 12,
-                      vertical: 10,
-                    ),
-                    decoration: BoxDecoration(
-                      color: isSelected ? AppColors.primary : Colors.transparent,
+                  child: Tooltip(
+                    message: item.label,
+                    child: InkWell(
                       borderRadius: BorderRadius.circular(30),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          item.icon,
-                          size: 22,
-                          color: isSelected ? Colors.white : AppColors.textMuted,
+                      onTap: () => onTap(index),
+                      child: AnimatedContainer(
+                        constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
+                        duration: const Duration(milliseconds: 220),
+                        curve: Curves.easeOutCubic,
+                        padding: EdgeInsets.symmetric(
+                          horizontal: isSelected && showLabel ? 14 : 8,
+                          vertical: 10,
                         ),
-                        if (isSelected) ...[
-                          const SizedBox(width: 8),
-                          Text(
-                            item.label,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 14,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: -0.2,
-                            ),
-                          ),
-                        ],
-                      ],
+                        decoration: BoxDecoration(
+                          color: isSelected ? AppColors.primary : Colors.transparent,
+                          borderRadius: BorderRadius.circular(30),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(item.icon, size: 22, color: isSelected ? Colors.white : AppColors.textMuted),
+                            if (isSelected && showLabel) ...[
+                              const SizedBox(width: 8),
+                              Text(
+                                item.label,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: -0.2,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
                     ),
                   ),
                 );

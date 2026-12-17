@@ -76,7 +76,13 @@ class MockAppState extends ChangeNotifier {
   bool isServerReachable = false;
   bool isBackendConnected = false; // signed in and the server accepted the account
   bool isLoading = false;
-  String? activeQrToken;
+  String? _hospitalUrl;
+  Future<String?>? _pendingQr;
+
+  void _clearHospitalLink() {
+    _hospitalUrl = null;
+    _pendingQr = null;
+  }
   String? _caregiverElderlyId; // linked patient a signed-in caregiver is viewing
 
   void setRole(AppUserRole role) {
@@ -102,6 +108,7 @@ class MockAppState extends ChangeNotifier {
         notifyListeners();
         return;
       }
+      if (!isBackendConnected) _resetSchedule();
       isBackendConnected = true;
       notifyListeners();
 
@@ -132,7 +139,8 @@ class MockAppState extends ChangeNotifier {
     if (url == null) return false;
     await ApiConfig.saveServer(url);
     isBackendConnected = false;
-    activeQrToken = null;
+    _clearHospitalLink();
+    _resetSchedule(demo: !AuthSession.isSignedIn);
     notifyListeners();
     await initBackendSync();
     return isServerReachable;
@@ -163,18 +171,22 @@ class MockAppState extends ChangeNotifier {
   }
 
   Future<void> _startSession(Map<String, dynamic> tokenResponse) async {
+    _clearHospitalLink();
+    _resetSchedule();
+    _caregiverElderlyId = null;
     await AuthSession.save(tokenResponse);
     currentRole = AuthSession.isCaregiver ? AppUserRole.caregiver : AppUserRole.elderly;
     await initBackendSync();
   }
 
   Future<void> signOut() async {
+    _resetSchedule(demo: true);
     await AuthSession.clear();
     _apiService.useToken(null);
     await _ble.disconnect();
     pairedWearableId = null;
     isBackendConnected = false;
-    activeQrToken = null;
+    _clearHospitalLink();
     _caregiverElderlyId = null;
     elderlyProfile = _demoElderlyProfile;
     caregiverProfile = _demoCaregiverProfile;
@@ -248,6 +260,7 @@ class MockAppState extends ChangeNotifier {
 
   Future<void> syncDataFromBackend() async {
     try {
+      final version = ++_scheduleVersion;
       // 1. Sync vitals
       final vitalsMap = await _apiService.getLatestVitals(elderlyId: _caregiverElderlyId);
       if (vitalsMap != null) {
@@ -258,7 +271,8 @@ class MockAppState extends ChangeNotifier {
 
       // 2. Sync medications
       final liveMeds = await _apiService.getMedications(elderlyId: _caregiverElderlyId);
-      if (liveMeds != null && liveMeds.isNotEmpty) {
+      // An empty schedule clears prior doses. Null means the request failed.
+      if (version == _scheduleVersion && liveMeds != null) {
         medications = liveMeds;
       }
 
@@ -461,7 +475,15 @@ class MockAppState extends ChangeNotifier {
   );
 
   // Medications
-  List<MedicationItem> medications = [
+  int _scheduleVersion = 0;
+  List<MedicationItem> medications = AuthSession.isSignedIn ? [] : _sampleSchedule();
+
+  void _resetSchedule({bool demo = false}) {
+    _scheduleVersion++;
+    medications = demo ? _sampleSchedule() : [];
+  }
+
+  static List<MedicationItem> _sampleSchedule() => [
     MedicationItem(
       id: "MED-1",
       name: "Metformin 500mg",
@@ -500,15 +522,20 @@ class MockAppState extends ChangeNotifier {
     ),
   ];
 
-  void toggleMedication(String id) {
-    final idx = medications.indexWhere((m) => m.id == id);
-    if (idx != -1) {
-      medications[idx].isTaken = !medications[idx].isTaken;
-      notifyListeners();
-
-      // Dispatch to live backend
-      _apiService.confirmDose(id, medications[idx].isTaken);
+  /// Keep the displayed dose unchanged until the server acknowledges the write.
+  Future<bool> toggleMedication(String id) async {
+    final index = medications.indexWhere((m) => m.id == id);
+    if (index == -1) return false;
+    final dose = medications[index];
+    final next = !dose.isTaken;
+    if (AuthSession.isSignedIn) {
+      if (!isBackendConnected || !await _apiService.confirmDose(id, next)) return false;
+      if (!medications.contains(dose)) return false;
+      _scheduleVersion++;
     }
+    dose.isTaken = next;
+    notifyListeners();
+    return true;
   }
 
   // Emergency Events
@@ -595,12 +622,19 @@ class MockAppState extends ChangeNotifier {
     }
   }
 
-  /// URL encoded in the hospital QR code (FR-04). Generated once per app session.
-  Future<String?> ensureHospitalQrUrl() async {
-    if (activeQrToken != null || !isBackendConnected) return activeQrToken;
-    activeQrToken = await _apiService.generateHospitalQRToken();
-    if (activeQrToken != null) notifyListeners();
-    return activeQrToken;
+  /// The server revokes the previous link when creating a replacement.
+  /// Share an in-flight request and ignore replies from a previous session.
+  Future<String?> ensureHospitalQrUrl({bool refresh = false}) async {
+    if (!_isPatientSession || !AuthSession.isSignedIn) return null;
+    if (!refresh && _hospitalUrl != null) return _hospitalUrl;
+    _hospitalUrl = null;
+    final request = _pendingQr ??= _apiService.generateHospitalQRToken();
+    final url = await request;
+    if (identical(request, _pendingQr)) {
+      _pendingQr = null;
+      _hospitalUrl = url;
+    }
+    return _hospitalUrl;
   }
 
   Future<void> triggerFall(double gForce, String location) async {
