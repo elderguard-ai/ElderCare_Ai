@@ -2,22 +2,54 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_colors.dart';
 import '../../widgets/common/clinical_card.dart';
 import '../../state/mock_app_state.dart';
+import '../../models/medication.dart';
 import 'medication_adherence_screen.dart';
 
-class MyMedicinesScreen extends StatefulWidget {
+class MyMedicinesScreen extends StatelessWidget {
   const MyMedicinesScreen({super.key});
-
-  @override
-  State<MyMedicinesScreen> createState() => _MyMedicinesScreenState();
-}
-
-class _MyMedicinesScreenState extends State<MyMedicinesScreen> {
-  String _activeTab = "Today";
 
   @override
   Widget build(BuildContext context) {
     final state = MockAppState();
+    return ListenableBuilder(
+      listenable: state,
+      builder: (context, _) => DailyMedicines(
+        doses: state.medications,
+        onToggle: state.toggleMedication,
+      ),
+    );
+  }
+}
 
+class DailyMedicines extends StatefulWidget {
+  final List<MedicationItem> doses;
+  final Future<bool> Function(String id) onToggle;
+
+  const DailyMedicines({super.key, required this.doses, required this.onToggle});
+
+  @override
+  State<DailyMedicines> createState() => _DailyMedicinesState();
+}
+
+class _DailyMedicinesState extends State<DailyMedicines> {
+  String _activeTab = "Today";
+  final _saving = <String>{};
+
+  Future<void> _toggle(String id) async {
+    if (!_saving.add(id)) return;
+    setState(() {});
+    final saved = await widget.onToggle(id);
+    if (!mounted) return;
+    setState(() { _saving.remove(id); });
+    if (!saved) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Dose change was not saved. Please retry.')),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
@@ -136,10 +168,10 @@ class _MyMedicinesScreenState extends State<MyMedicinesScreen> {
             Expanded(
               child: ListView.separated(
                 padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-                itemCount: state.medications.length,
+                itemCount: widget.doses.length,
                 separatorBuilder: (_, _) => const SizedBox(height: 12),
                 itemBuilder: (context, index) {
-                  final med = state.medications[index];
+                  final med = widget.doses[index];
                   return ClinicalCard(
                     padding: const EdgeInsets.all(18),
                     child: Row(
@@ -165,7 +197,7 @@ class _MyMedicinesScreenState extends State<MyMedicinesScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Row(
+                              Wrap(
                                 children: [
                                   Text(
                                     med.schedulePeriod,
@@ -209,11 +241,7 @@ class _MyMedicinesScreenState extends State<MyMedicinesScreen> {
                         ),
                         // Action Toggle Button
                         ElevatedButton(
-                          onPressed: () {
-                            setState(() {
-                              state.toggleMedication(med.id);
-                            });
-                          },
+                          onPressed: _saving.contains(med.id) ? null : () => _toggle(med.id),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: med.isTaken
                                 ? AppColors.successSoftBg
@@ -238,7 +266,7 @@ class _MyMedicinesScreenState extends State<MyMedicinesScreen> {
                               ),
                               const SizedBox(width: 6),
                               Text(
-                                med.isTaken ? "Taken" : "Take Now",
+                                _saving.contains(med.id) ? "Saving…" : med.isTaken ? "Taken" : "Mark taken",
                                 style: const TextStyle(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w700,

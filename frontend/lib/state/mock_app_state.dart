@@ -522,15 +522,20 @@ class MockAppState extends ChangeNotifier {
     ),
   ];
 
-  void toggleMedication(String id) {
-    final idx = medications.indexWhere((m) => m.id == id);
-    if (idx != -1) {
-      medications[idx].isTaken = !medications[idx].isTaken;
-      notifyListeners();
-
-      // Dispatch to live backend
-      _apiService.confirmDose(id, medications[idx].isTaken);
+  /// Keep the displayed dose unchanged until the server acknowledges the write.
+  Future<bool> toggleMedication(String id) async {
+    final index = medications.indexWhere((m) => m.id == id);
+    if (index == -1) return false;
+    final dose = medications[index];
+    final next = !dose.isTaken;
+    if (AuthSession.isSignedIn) {
+      if (!isBackendConnected || !await _apiService.confirmDose(id, next)) return false;
+      if (!medications.contains(dose)) return false;
+      _scheduleVersion++;
     }
+    dose.isTaken = next;
+    notifyListeners();
+    return true;
   }
 
   // Emergency Events
