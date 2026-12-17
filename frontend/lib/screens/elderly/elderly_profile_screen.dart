@@ -71,7 +71,7 @@ class ElderlyProfileScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      "72 Years Old • ${profile.gender} • Blood Group ${profile.bloodGroup}",
+                      "${profile.age} Years Old • ${profile.gender} • Blood Group ${profile.bloodGroup}",
                       style: const TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,

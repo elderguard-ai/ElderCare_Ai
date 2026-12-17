@@ -86,7 +86,7 @@ Linking Code: ${profile.linkingCode}
                                 ),
                               ),
                               Text(
-                                "Blood Group: ${profile.bloodGroup} • Age 72",
+                                "Blood Group: ${profile.bloodGroup} • Age ${profile.age}",
                                 style: const TextStyle(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w700,
@@ -132,22 +132,22 @@ Linking Code: ${profile.linkingCode}
 
                     const SizedBox(height: 20),
 
-                    // Critical Allergy Alert Banner
-                    Container(
+                    if (profile.allergies.isNotEmpty)
+                      Container(
                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                       decoration: BoxDecoration(
                         color: AppColors.emergencySoftBg,
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(color: const Color(0xFFFFCDD2)),
                       ),
-                      child: const Row(
+                      child: Row(
                         children: [
-                          Icon(Icons.warning_amber_rounded, color: AppColors.emergencyRed, size: 20),
-                          SizedBox(width: 10),
+                          const Icon(Icons.warning_amber_rounded, color: AppColors.emergencyRed, size: 20),
+                          const SizedBox(width: 10),
                           Expanded(
                             child: Text(
-                              "SEVERE ALLERGIES: Penicillin, Sulfa Drugs",
-                              style: TextStyle(
+                               "Allergies: ${profile.allergies.join(', ')}",
+                              style: const TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w800,
                                 color: AppColors.emergencyRedDark,
