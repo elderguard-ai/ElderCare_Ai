@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../core/theme/app_colors.dart';
 import '../../widgets/common/clinical_card.dart';
 
@@ -85,9 +86,12 @@ class _HealthHistoryScreenState extends State<HealthHistoryScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final visible = _historyItems.where((item) =>
-        _selectedFilter == 'All Logs' ||
-        (item['categories'] as List<String>).contains(_selectedFilter)).toList();
+    final visible = _historyItems
+        .where(
+          (item) =>
+              _selectedFilter == 'All Logs' || (item['categories'] as List<String>).contains(_selectedFilter),
+        )
+        .toList();
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
@@ -120,9 +124,7 @@ class _HealthHistoryScreenState extends State<HealthHistoryScreen> {
                       ),
                       selectedColor: AppColors.primary,
                       backgroundColor: Colors.white,
-                      side: BorderSide(
-                        color: isSelected ? AppColors.primary : AppColors.borderLight,
-                      ),
+                      side: BorderSide(color: isSelected ? AppColors.primary : AppColors.borderLight),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                     ),
                   );
@@ -150,19 +152,17 @@ class _HealthHistoryScreenState extends State<HealthHistoryScreen> {
                             color: (item["iconColor"] as Color).withValues(alpha: 0.12),
                             borderRadius: BorderRadius.circular(12),
                           ),
-                          child: Icon(
-                            item["icon"] as IconData,
-                            color: item["iconColor"] as Color,
-                            size: 22,
-                          ),
+                          child: Icon(item["icon"] as IconData, color: item["iconColor"] as Color, size: 22),
                         ),
                         const SizedBox(width: 14),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 4,
+                                crossAxisAlignment: WrapCrossAlignment.center,
                                 children: [
                                   Text(
                                     item["vital"] as String,
@@ -201,16 +201,13 @@ class _HealthHistoryScreenState extends State<HealthHistoryScreen> {
                               const SizedBox(height: 4),
                               Text(
                                 item["detail"] as String,
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  color: AppColors.textMuted,
-                                ),
+                                style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
                               ),
                               const SizedBox(height: 6),
-                              Row(
+                              Wrap(
+                                crossAxisAlignment: WrapCrossAlignment.center,
                                 children: [
-                                  const Icon(Icons.access_time_rounded,
-                                      size: 12, color: AppColors.textMuted),
+                                  const Icon(Icons.access_time_rounded, size: 12, color: AppColors.textMuted),
                                   const SizedBox(width: 4),
                                   Text(
                                     item["time"] as String,
