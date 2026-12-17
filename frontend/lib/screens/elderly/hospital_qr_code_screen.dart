@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:qr_flutter/qr_flutter.dart';
+
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_typography.dart';
 import '../../widgets/common/clinical_card.dart';
@@ -12,19 +13,6 @@ class HospitalQrCodeScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final state = MockAppState();
     final profile = state.elderlyProfile;
-    state.ensureHospitalQrUrl();
-
-    final qrData = """
-ELDERGUARD EMERGENCY MEDICAL SUMMARY
-Patient: ${profile.name} (Age 72, ${profile.gender})
-Blood Group: ${profile.bloodGroup}
-Allergies: ${profile.allergies.join(', ')}
-Conditions: ${profile.chronicConditions.join(', ')}
-Emergency Contact: ${profile.emergencyContactName} (${profile.emergencyContactRelation}) - ${profile.emergencyContactPhone}
-Physician: ${profile.primaryDoctor}
-Linking Code: ${profile.linkingCode}
-""";
-
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
@@ -69,8 +57,7 @@ Linking Code: ${profile.linkingCode}
                             shape: BoxShape.circle,
                             color: AppColors.primaryLight,
                           ),
-                          child: const Icon(Icons.local_hospital_rounded,
-                              color: AppColors.primary, size: 24),
+                          child: const Icon(Icons.local_hospital_rounded, color: AppColors.primary, size: 24),
                         ),
                         const SizedBox(width: 14),
                         Expanded(
@@ -100,93 +87,105 @@ Linking Code: ${profile.linkingCode}
                     ),
                     const Divider(height: 28, color: AppColors.borderLight),
 
-                    // QR Display
-                    Center(
-                      child: Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: AppColors.borderLight),
-                        ),
-                        // Secure tokenized link to the zero-login hospital page (FR-04);
-                        // falls back to the offline text summary when the backend is unreachable.
-                        child: ListenableBuilder(
-                          listenable: state,
-                          builder: (context, _) => QrImageView(
-                            data: state.activeQrToken ?? qrData,
-                            version: QrVersions.auto,
-                            size: 210,
-                            eyeStyle: const QrEyeStyle(
-                              eyeShape: QrEyeShape.square,
-                              color: Color(0xFF0F172A),
-                            ),
-                            dataModuleStyle: const QrDataModuleStyle(
-                              dataModuleShape: QrDataModuleShape.square,
-                              color: Color(0xFF0F172A),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-
+                    HospitalQrPanel(load: state.ensureHospitalQrUrl),
                     const SizedBox(height: 20),
 
                     if (profile.allergies.isNotEmpty)
                       Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                      decoration: BoxDecoration(
-                        color: AppColors.emergencySoftBg,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: const Color(0xFFFFCDD2)),
-                      ),
-                      child: Row(
-                        children: [
-                          const Icon(Icons.warning_amber_rounded, color: AppColors.emergencyRed, size: 20),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Text(
-                               "Allergies: ${profile.allergies.join(', ')}",
-                              style: const TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w800,
-                                color: AppColors.emergencyRedDark,
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                        decoration: BoxDecoration(
+                          color: AppColors.emergencySoftBg,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: const Color(0xFFFFCDD2)),
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(Icons.warning_amber_rounded, color: AppColors.emergencyRed, size: 20),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                "Allergies: ${profile.allergies.join(', ')}",
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w800,
+                                  color: AppColors.emergencyRedDark,
+                                ),
                               ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                    ),
                   ],
                 ),
               ),
 
-              const SizedBox(height: 24),
-
-              // Bottom Refresh
-              OutlinedButton.icon(
-                onPressed: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text("Emergency QR data refreshed with latest biometrics!"),
-                      backgroundColor: AppColors.primary,
-                    ),
-                  );
-                },
-                icon: const Icon(Icons.refresh_rounded, size: 18),
-                label: const Text("Refresh QR Code"),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: AppColors.primary,
-                  side: const BorderSide(color: AppColors.primary, width: 1.5),
-                  minimumSize: const Size(double.infinity, 50),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                ),
-              ),
               const SizedBox(height: 20),
             ],
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Only a server-generated URL may be encoded. No profile data is embedded.
+class HospitalQrPanel extends StatefulWidget {
+  const HospitalQrPanel({super.key, required this.load});
+  final Future<String?> Function({required bool refresh}) load;
+
+  @override
+  State<HospitalQrPanel> createState() => _HospitalQrPanelState();
+}
+
+class _HospitalQrPanelState extends State<HospitalQrPanel> {
+  late Future<String?> _request;
+
+  @override
+  void initState() {
+    super.initState();
+    _request = widget.load(refresh: false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<String?>(
+      future: _request,
+      builder: (context, snapshot) {
+        final waiting = snapshot.connectionState != ConnectionState.done;
+        final url = snapshot.data;
+        return Column(
+          children: [
+            if (waiting)
+              const CircularProgressIndicator(semanticsLabel: 'Getting hospital QR code')
+            else if (url == null)
+              const Text(
+                'QR unavailable. Check your connection and sign in as the patient.',
+                textAlign: TextAlign.center,
+              )
+            else
+              Semantics(
+                label: 'Hospital summary QR code',
+                image: true,
+                excludeSemantics: true,
+                child: QrImageView(data: url, size: 210, backgroundColor: Colors.white),
+              ),
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              onPressed: waiting
+                  ? null
+                  : () {
+                      final next = widget.load(refresh: true);
+                      setState(() {
+                        _request = next;
+                      });
+                    },
+              icon: const Icon(Icons.refresh_rounded, size: 18),
+              label: Text(!waiting && url == null ? 'Try again' : 'Refresh QR Code'),
+            ),
+            const Text('Refreshing replaces the previous link.', textAlign: TextAlign.center),
+          ],
+        );
+      },
     );
   }
 }

@@ -76,7 +76,13 @@ class MockAppState extends ChangeNotifier {
   bool isServerReachable = false;
   bool isBackendConnected = false; // signed in and the server accepted the account
   bool isLoading = false;
-  String? activeQrToken;
+  String? _hospitalUrl;
+  Future<String?>? _pendingQr;
+
+  void _clearHospitalLink() {
+    _hospitalUrl = null;
+    _pendingQr = null;
+  }
   String? _caregiverElderlyId; // linked patient a signed-in caregiver is viewing
 
   void setRole(AppUserRole role) {
@@ -132,7 +138,7 @@ class MockAppState extends ChangeNotifier {
     if (url == null) return false;
     await ApiConfig.saveServer(url);
     isBackendConnected = false;
-    activeQrToken = null;
+    _clearHospitalLink();
     notifyListeners();
     await initBackendSync();
     return isServerReachable;
@@ -163,6 +169,7 @@ class MockAppState extends ChangeNotifier {
   }
 
   Future<void> _startSession(Map<String, dynamic> tokenResponse) async {
+    _clearHospitalLink();
     await AuthSession.save(tokenResponse);
     currentRole = AuthSession.isCaregiver ? AppUserRole.caregiver : AppUserRole.elderly;
     await initBackendSync();
@@ -174,7 +181,7 @@ class MockAppState extends ChangeNotifier {
     await _ble.disconnect();
     pairedWearableId = null;
     isBackendConnected = false;
-    activeQrToken = null;
+    _clearHospitalLink();
     _caregiverElderlyId = null;
     elderlyProfile = _demoElderlyProfile;
     caregiverProfile = _demoCaregiverProfile;
@@ -595,12 +602,19 @@ class MockAppState extends ChangeNotifier {
     }
   }
 
-  /// URL encoded in the hospital QR code (FR-04). Generated once per app session.
-  Future<String?> ensureHospitalQrUrl() async {
-    if (activeQrToken != null || !isBackendConnected) return activeQrToken;
-    activeQrToken = await _apiService.generateHospitalQRToken();
-    if (activeQrToken != null) notifyListeners();
-    return activeQrToken;
+  /// The server revokes the previous link when creating a replacement.
+  /// Share an in-flight request and ignore replies from a previous session.
+  Future<String?> ensureHospitalQrUrl({bool refresh = false}) async {
+    if (!_isPatientSession || !AuthSession.isSignedIn) return null;
+    if (!refresh && _hospitalUrl != null) return _hospitalUrl;
+    _hospitalUrl = null;
+    final request = _pendingQr ??= _apiService.generateHospitalQRToken();
+    final url = await request;
+    if (identical(request, _pendingQr)) {
+      _pendingQr = null;
+      _hospitalUrl = url;
+    }
+    return _hospitalUrl;
   }
 
   Future<void> triggerFall(double gForce, String location) async {

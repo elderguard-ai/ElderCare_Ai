@@ -241,7 +241,15 @@ class ElderGuardApiService {
       final res = await _client.post("/triage/generate-token");
       if (res.statusCode == 200) {
         final data = jsonDecode(res.body);
-        return data["qr_url"] ?? data["qr_token"];
+        final link = data["qr_url"];
+        if (link is! String) return null;
+        final uri = Uri.tryParse(link);
+        if (uri == null || !['http', 'https'].contains(uri.scheme) ||
+            uri.host.isEmpty || uri.userInfo.isNotEmpty ||
+            !RegExp(r'/qr/[A-Za-z0-9_-]+$').hasMatch(uri.path)) {
+          return null;
+        }
+        return link;
       }
     } catch (e) {
       debugPrint("Generate QR token error: $e");
