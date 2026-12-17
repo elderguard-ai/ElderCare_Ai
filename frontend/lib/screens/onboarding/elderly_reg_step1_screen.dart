@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/utils/phone.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/birth_date.dart';
 import '../../core/theme/app_typography.dart';
@@ -44,7 +45,7 @@ class _ElderlyRegStep1ScreenState extends State<ElderlyRegStep1Screen> {
       problem = "Enter the date of birth as DD / MM / YYYY";
     } else if (age < 40 || age > 120) {
       problem = "ElderGuard accounts are for people aged 40 to 120";
-    } else if (_phoneController.text.replaceAll(RegExp(r"\D"), "").length < 7) {
+    } else if (!isValidPhone(_phoneController.text)) {
       problem = "Enter a valid phone number";
     } else if (_passwordController.text.length < 6) {
       problem = "Password must be at least 6 characters";

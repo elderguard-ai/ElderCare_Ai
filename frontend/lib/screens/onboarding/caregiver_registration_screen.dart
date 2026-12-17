@@ -42,7 +42,7 @@ class _CaregiverRegistrationScreenState extends State<CaregiverRegistrationScree
     final String? problem;
     if (_nameController.text.trim().length < 2) {
       problem = "Enter your full name";
-    } else if (_phoneController.text.replaceAll(RegExp(r"\D"), "").length < 7) {
+    } else if (!isValidPhone(_phoneController.text)) {
       problem = "Enter a valid phone number";
     } else if (_passwordController.text.length < 6) {
       problem = "Password must be at least 6 characters";
